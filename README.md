@@ -17,8 +17,8 @@ Languages: JavaScript, TypeScript,
 Learning: Node.js, Express, PostgreSQL,
           Three.js, C++
 Hobbies: Cooking, Gaming, Football, Basketball
-Commits: 2,190 (1,369 past year)
-Stars: 87 | Repos: 56
+Commits: 2,154 (1,333 past year)
+Stars: 87 | Repos: 55
 Discord: miezlipp
 ```
 
