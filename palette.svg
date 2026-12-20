@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="135" height="20" viewBox="0 0 135 20" fill="none">
+  <!-- Hair (Deep Charcoal) -->
+  <rect width="23" height="20" rx="3" fill="#202324"/>
+  <!-- Background (Moody Slate Teal) -->
+  <rect x="28" width="23" height="20" rx="3" fill="#384948"/>
+  <!-- Collar Cord (Crimson Accent) -->
+  <rect x="56" width="23" height="20" rx="3" fill="#8a3d36"/>
+  <!-- Skin Tone (Warm Sand) -->
+  <rect x="84" width="23" height="20" rx="3" fill="#b8a798"/>
+  <!-- Shirt (Crisp Off-White) -->
+  <rect x="112" width="23" height="20" rx="3" fill="#e4e1db"/>
+</svg>

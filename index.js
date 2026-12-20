@@ -13,27 +13,13 @@ const README_PATH = path.join(__dirname, "README.md");
 
 const HIDE_LIVE_REPOS = new Set(["cheat-ais"]);
 
-const FEATURED_OVERLAY = {
-  repo: "cheat-ais",
-  title: "Cheat AIS",
-  summary:
-    "A browser script for filling AIS course evaluation questionnaires at Mulawarman University.",
-  highlights: [
-    "Floating AIS-style panel with drag, minimize, and light or dark themes.",
-    "Auto Batch with semester picks, dry-run mode, live log, and a Stop control.",
-    "Manual modal tools fill remaining questions without overwriting manual answers.",
-  ],
-};
-
 const THEMES = {
   light: {
     surface: "#ffffff",
     subtle: "#f7f7f7",
     primary: "#18181b",
-    body: "#3f3f46",
     muted: "#5c5c64",
     border: "#e4e4e7",
-    accent: "#4e86d6",
     marker: "#7a1b0c",
     markerInk: "#faf8f5",
     segments: ["#4e86d6", "#27272a", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8"],
@@ -42,10 +28,8 @@ const THEMES = {
     surface: "#101012",
     subtle: "#1b1b1f",
     primary: "#f4f4f5",
-    body: "#d4d4d8",
     muted: "#a1a1aa",
     border: "#27272c",
-    accent: "#4e86d6",
     marker: "#7a1b0c",
     markerInk: "#faf8f5",
     segments: ["#4e86d6", "#e4e4e7", "#a1a1aa", "#71717a", "#52525b", "#3f3f46"],
@@ -59,7 +43,7 @@ const MONO_STACK =
 
 const octokit = new Octokit({
   auth: authToken,
-  userAgent: "miezlearning-profile-updater/3.0.0",
+  userAgent: "miezlearning-profile-updater/3.1.0",
   baseUrl: "https://api.github.com",
   log: {
     warn: console.warn,
@@ -80,13 +64,6 @@ function truncate(text, maxLen) {
   const clean = String(text ?? "").replace(/\s+/g, " ").trim();
   if (clean.length <= maxLen) return clean;
   return `${clean.slice(0, Math.max(0, maxLen - 3)).trimEnd()}...`;
-}
-
-function sanitizeTableText(text, maxLen) {
-  const normalized = truncate(text, maxLen)
-    .replace(/\u2014/g, ", ")
-    .replace(/\|/g, "\\|");
-  return normalized || "Public repository.";
 }
 
 function toHttpUrl(rawUrl) {
@@ -256,29 +233,16 @@ function analyzeRepositories(repos, username) {
     (r) => String(r.name || "").toLowerCase() !== profileRepoLower
   );
 
-  const latestRepos = nonProfileOriginal.slice(0, 5).map((repo) => {
-    const liveUrl = getLiveUrl(repo);
-    const linksCell = liveUrl
-      ? `[Repo](${repo.html_url}) · [Live](${liveUrl})`
-      : `[Repo](${repo.html_url})`;
-
-    return {
-      name: repo.name,
-      url: repo.html_url,
-      language: repo.language || "Mixed",
-      stars: repo.stargazers_count || 0,
-      starsLabel: formatCount(repo.stargazers_count || 0),
-      pushedShort: formatShortDate(repo.pushed_at),
-      description: sanitizeTableText(repo.description, 88),
-      liveUrl,
-      linksCell,
-    };
-  });
-
-  const latestRepo = latestRepos[0] || {
-    name: "N/A",
-    pushedShort: "N/A",
-  };
+  const latestRepoCandidate = nonProfileOriginal[0];
+  const latestRepo = latestRepoCandidate
+    ? {
+        name: latestRepoCandidate.name,
+        pushedShort: formatShortDate(latestRepoCandidate.pushed_at),
+      }
+    : {
+        name: "N/A",
+        pushedShort: "N/A",
+      };
 
   const topStarredCandidate = [...nonProfileOriginal].sort(
     (a, b) =>
@@ -298,31 +262,6 @@ function analyzeRepositories(repos, username) {
         starsLabel: "0",
       };
 
-  const featuredCandidate =
-    nonProfileOriginal.find(
-      (r) => String(r.name || "").toLowerCase() === FEATURED_OVERLAY.repo
-    ) || topStarredCandidate;
-
-  const isCheatAis =
-    featuredCandidate &&
-    String(featuredCandidate.name || "").toLowerCase() === FEATURED_OVERLAY.repo;
-
-  const featuredRepo = featuredCandidate
-    ? {
-        title: isCheatAis ? FEATURED_OVERLAY.title : featuredCandidate.name,
-        repo: featuredCandidate.name,
-        url: featuredCandidate.html_url,
-        language: featuredCandidate.language || "Mixed",
-        starsLabel: formatCount(featuredCandidate.stargazers_count || 0),
-        pushedShort: formatShortDate(featuredCandidate.pushed_at),
-        summary: isCheatAis
-          ? FEATURED_OVERLAY.summary
-          : sanitizeTableText(featuredCandidate.description, 140),
-        highlights: isCheatAis ? FEATURED_OVERLAY.highlights : [],
-        hasHighlights: isCheatAis,
-      }
-    : null;
-
   return {
     totalRepos,
     originalRepos,
@@ -336,81 +275,51 @@ function analyzeRepositories(repos, username) {
     typedRepoCount,
     languages,
     topLanguagesSummary,
-    latestRepos,
     latestRepo,
     topStarredRepo,
-    featuredRepo,
   };
-}
-
-function buildHeroSvg(themeKey) {
-  const t = THEMES[themeKey];
-  const headline = "From schema to shipped.";
-  const headlineX = 40;
-  const headlineY = 112;
-  const headlineTextLength = 468;
-
-  // Marker swipe intentionally covers only the trailing "ped" slice of "shipped".
-  const markerX = 432;
-  const markerY = 78;
-  const markerWidth = 67;
-  const markerHeight = 44;
-  const markerCx = markerX + markerWidth / 2;
-  const markerCy = markerY + markerHeight / 2;
-  const markerTransform = `rotate(-1.2 ${markerCx} ${markerCy})`;
-  const clipId = `hero-marker-clip-${themeKey}`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="212" viewBox="0 0 840 212" role="img" aria-labelledby="hero-title-${themeKey}">
-  <title id="hero-title-${themeKey}">miez: From schema to shipped.</title>
-  <defs>
-    <clipPath id="${clipId}">
-      <rect x="${markerX}" y="${markerY}" width="${markerWidth}" height="${markerHeight}" rx="3" transform="${markerTransform}" />
-    </clipPath>
-  </defs>
-
-  <rect x="0.5" y="0.5" width="839" height="211" rx="14" fill="${t.surface}" stroke="${t.border}" stroke-width="1" />
-
-  <text x="40" y="38" font-family="${SANS_STACK}" font-size="12.5" font-weight="700" fill="${t.primary}">miez<tspan font-weight="400" fill="${t.muted}">  /  미즈</tspan></text>
-  <text x="800" y="38" text-anchor="end" font-family="${SANS_STACK}" font-size="12" fill="${t.muted}">Samarinda, Indonesia  ·  miez.dev</text>
-  <line x1="40" y1="54" x2="800" y2="54" stroke="${t.border}" stroke-width="1" />
-
-  <rect x="${markerX}" y="${markerY}" width="${markerWidth}" height="${markerHeight}" rx="3" fill="${t.marker}" transform="${markerTransform}" />
-  <text x="${headlineX}" y="${headlineY}" font-family="${SANS_STACK}" font-size="42" font-weight="800" letter-spacing="-0.02em" textLength="${headlineTextLength}" lengthAdjust="spacing" fill="${t.primary}">${escapeXml(headline)}</text>
-  <text x="${headlineX}" y="${headlineY}" font-family="${SANS_STACK}" font-size="42" font-weight="800" letter-spacing="-0.02em" textLength="${headlineTextLength}" lengthAdjust="spacing" fill="${t.markerInk}" clip-path="url(#${clipId})">${escapeXml(headline)}</text>
-
-  <text x="40" y="149" font-family="${SANS_STACK}" font-size="14" fill="${t.body}">Muhammad Alif, full-stack developer and photographer. Building web apps that make paper-heavy workflows feel light.</text>
-  <line x1="40" y1="172" x2="800" y2="172" stroke="${t.border}" stroke-width="1" />
-
-  <text x="40" y="194" font-family="${SANS_STACK}" font-size="12" fill="${t.muted}">Informatics, Mulawarman University</text>
-  <text x="800" y="194" text-anchor="end" font-family="${SANS_STACK}" font-size="12" fill="${t.muted}">Full-Stack Dev  ·  Lab Assistant  ·  Photographer</text>
-</svg>
-`;
 }
 
 function buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate) {
   const t = THEMES[themeKey];
-  const barX = 40;
-  const barY = 198;
-  const barW = 392;
-  const barH = 10;
+
+  const titleText = "Repository Analysis";
+  const titleX = 36;
+  const titleY = 38;
+  const titleTextLength = 166;
+
+  // Signature Aris Porto partial stabilo swipe on the trailing "sis" of "Analysis".
+  const markerX = 176;
+  const markerY = 21;
+  const markerWidth = 28;
+  const markerHeight = 22;
+  const markerCx = markerX + markerWidth / 2;
+  const markerCy = markerY + markerHeight / 2;
+  const markerTransform = `rotate(-1.2 ${markerCx} ${markerCy})`;
+  const titleClipId = `analysis-marker-clip-${themeKey}`;
+
+  const barX = 36;
+  const barY = 188;
+  const barW = 374;
+  const barH = 9;
   const barGap = 2;
   const barClipId = `lang-bar-clip-${themeKey}`;
 
   const kpis = [
     {
-      x: 40,
+      x: 36,
       label: "ORIGINAL REPOS",
       value: formatCount(analysis.originalRepos),
       sub: `of ${formatCount(analysis.totalRepos)} public`,
     },
     {
-      x: 250,
+      x: 238,
       label: "TOTAL STARS",
       value: formatCount(analysis.totalStars),
       sub: "across public repos",
     },
     {
-      x: 440,
+      x: 420,
       label: "COMMITS",
       value: formatCount(commitCounts.totalCommits),
       sub:
@@ -419,7 +328,7 @@ function buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate) {
           : `${formatCount(commitCounts.totalCommitsInPastYear)} past year`,
     },
     {
-      x: 630,
+      x: 602,
       label: "ACTIVE (90D)",
       value: formatCount(analysis.activeLast90Days),
       sub: `${formatCount(analysis.liveProjectsCount)} live sites`,
@@ -429,9 +338,9 @@ function buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate) {
   const kpiSvg = kpis
     .map(
       (kpi) => `
-  <text x="${kpi.x}" y="82" font-family="${SANS_STACK}" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="${t.muted}">${escapeXml(kpi.label)}</text>
-  <text x="${kpi.x}" y="114" font-family="${SANS_STACK}" font-size="28" font-weight="700" fill="${t.primary}">${escapeXml(kpi.value)}</text>
-  <text x="${kpi.x}" y="133" font-family="${SANS_STACK}" font-size="11.5" fill="${t.muted}">${escapeXml(kpi.sub)}</text>`
+  <text x="${kpi.x}" y="80" font-family="${SANS_STACK}" font-size="10" font-weight="600" letter-spacing="0.08em" fill="${t.muted}">${escapeXml(kpi.label)}</text>
+  <text x="${kpi.x}" y="110" font-family="${SANS_STACK}" font-size="26" font-weight="700" fill="${t.primary}">${escapeXml(kpi.value)}</text>
+  <text x="${kpi.x}" y="128" font-family="${SANS_STACK}" font-size="11" fill="${t.muted}">${escapeXml(kpi.sub)}</text>`
     )
     .join("");
 
@@ -462,17 +371,17 @@ function buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate) {
     .map((lang, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
-      const colX = col === 0 ? 40 : 248;
-      const valX = col === 0 ? 222 : 432;
-      const rowY = 234 + row * 28;
+      const colX = col === 0 ? 36 : 232;
+      const valX = col === 0 ? 212 : 410;
+      const rowY = 222 + row * 26;
       const color = t.segments[idx % t.segments.length];
       const name = truncate(lang.name, 18);
       const countText = `${lang.count} (${lang.pct}%)`;
 
       return `
   <rect x="${colX}" y="${rowY - 8}" width="8" height="8" rx="2" fill="${color}" />
-  <text x="${colX + 15}" y="${rowY}" font-family="${SANS_STACK}" font-size="12" font-weight="500" fill="${t.primary}">${escapeXml(name)}</text>
-  <text x="${valX}" y="${rowY}" text-anchor="end" font-family="${MONO_STACK}" font-size="11.5" fill="${t.muted}">${escapeXml(countText)}</text>`;
+  <text x="${colX + 14}" y="${rowY}" font-family="${SANS_STACK}" font-size="11.5" font-weight="500" fill="${t.primary}">${escapeXml(name)}</text>
+  <text x="${valX}" y="${rowY}" text-anchor="end" font-family="${MONO_STACK}" font-size="11" fill="${t.muted}">${escapeXml(countText)}</text>`;
     })
     .join("");
 
@@ -488,55 +397,61 @@ function buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate) {
   const primaryStackValue = truncate(analysis.topLanguagesSummary, 34);
 
   const snapshotRows = [
-    { label: "Latest push", value: latestPushValue, y: 212, ruleY: 224 },
-    { label: "Most starred", value: topStarredValue, y: 242, ruleY: 254 },
-    { label: "Active 30d / 1y", value: activeRatioValue, y: 272, ruleY: 284 },
-    { label: "Primary stack", value: primaryStackValue, y: 302, ruleY: null },
+    { label: "Latest push", value: latestPushValue, y: 202, ruleY: 214 },
+    { label: "Most starred", value: topStarredValue, y: 232, ruleY: 244 },
+    { label: "Active 30d / 1y", value: activeRatioValue, y: 262, ruleY: 274 },
+    { label: "Primary stack", value: primaryStackValue, y: 292, ruleY: null },
   ];
 
   const snapshotSvg = snapshotRows
     .map((row) => {
       const rule = row.ruleY
-        ? `\n  <line x1="480" y1="${row.ruleY}" x2="800" y2="${row.ruleY}" stroke="${t.border}" stroke-width="1" />`
+        ? `\n  <line x1="454" y1="${row.ruleY}" x2="764" y2="${row.ruleY}" stroke="${t.border}" stroke-width="1" />`
         : "";
       return `
-  <text x="480" y="${row.y}" font-family="${SANS_STACK}" font-size="12" fill="${t.muted}">${escapeXml(row.label)}</text>
-  <text x="800" y="${row.y}" text-anchor="end" font-family="${SANS_STACK}" font-size="12" font-weight="600" fill="${t.primary}">${escapeXml(row.value)}</text>${rule}`;
+  <text x="454" y="${row.y}" font-family="${SANS_STACK}" font-size="11.5" fill="${t.muted}">${escapeXml(row.label)}</text>
+  <text x="764" y="${row.y}" text-anchor="end" font-family="${SANS_STACK}" font-size="11.5" font-weight="600" fill="${t.primary}">${escapeXml(row.value)}</text>${rule}`;
     })
     .join("");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="340" viewBox="0 0 840 340" role="img" aria-labelledby="analysis-title-${themeKey}">
-  <title id="analysis-title-${themeKey}">Repository analysis for ${escapeXml(githubUsername)}</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="316" viewBox="0 0 800 316" role="img" aria-labelledby="analysis-title-${themeKey}">
+  <title id="analysis-title-${themeKey}">Repository Analysis for ${escapeXml(githubUsername)}</title>
   <defs>
+    <clipPath id="${titleClipId}">
+      <rect x="${markerX}" y="${markerY}" width="${markerWidth}" height="${markerHeight}" rx="2.5" transform="${markerTransform}" />
+    </clipPath>
     <clipPath id="${barClipId}">
-      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="5" />
+      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="4.5" />
     </clipPath>
   </defs>
 
-  <rect x="0.5" y="0.5" width="839" height="339" rx="14" fill="${t.surface}" stroke="${t.border}" stroke-width="1" />
+  <rect x="0.5" y="0.5" width="799" height="315" rx="14" fill="${t.surface}" stroke="${t.border}" stroke-width="1" />
 
-  <text x="40" y="38" font-family="${SANS_STACK}" font-size="15" font-weight="700" fill="${t.primary}">Repository Analysis<tspan dx="8" font-size="12" font-weight="400" fill="${t.muted}">기록</tspan></text>
-  <text x="800" y="38" text-anchor="end" font-family="${MONO_STACK}" font-size="11.5" fill="${t.muted}">@${escapeXml(githubUsername)}  ·  Updated ${escapeXml(updatedDate)}</text>
-  <line x1="40" y1="54" x2="800" y2="54" stroke="${t.border}" stroke-width="1" />
+  <rect x="${markerX}" y="${markerY}" width="${markerWidth}" height="${markerHeight}" rx="2.5" fill="${t.marker}" transform="${markerTransform}" />
+  <text x="${titleX}" y="${titleY}" font-family="${SANS_STACK}" font-size="18" font-weight="800" letter-spacing="-0.02em" textLength="${titleTextLength}" lengthAdjust="spacing" fill="${t.primary}">${escapeXml(titleText)}</text>
+  <text x="${titleX}" y="${titleY}" font-family="${SANS_STACK}" font-size="18" font-weight="800" letter-spacing="-0.02em" textLength="${titleTextLength}" lengthAdjust="spacing" fill="${t.markerInk}" clip-path="url(#${titleClipId})">${escapeXml(titleText)}</text>
+  <text x="218" y="37" font-family="${SANS_STACK}" font-size="11.5" fill="${t.muted}">미즈 · 기록</text>
+  <text x="764" y="37" text-anchor="end" font-family="${MONO_STACK}" font-size="11" fill="${t.muted}">@${escapeXml(githubUsername)}  ·  miez.dev  ·  ${escapeXml(updatedDate)}</text>
+  <line x1="36" y1="54" x2="764" y2="54" stroke="${t.border}" stroke-width="1" />
 
   ${kpiSvg}
-  <line x1="230" y1="68" x2="230" y2="138" stroke="${t.border}" stroke-width="1" />
-  <line x1="420" y1="68" x2="420" y2="138" stroke="${t.border}" stroke-width="1" />
-  <line x1="610" y1="68" x2="610" y2="138" stroke="${t.border}" stroke-width="1" />
+  <line x1="218" y1="66" x2="218" y2="132" stroke="${t.border}" stroke-width="1" />
+  <line x1="400" y1="66" x2="400" y2="132" stroke="${t.border}" stroke-width="1" />
+  <line x1="582" y1="66" x2="582" y2="132" stroke="${t.border}" stroke-width="1" />
 
-  <line x1="40" y1="152" x2="800" y2="152" stroke="${t.border}" stroke-width="1" />
-  <line x1="456" y1="168" x2="456" y2="316" stroke="${t.border}" stroke-width="1" />
+  <line x1="36" y1="144" x2="764" y2="144" stroke="${t.border}" stroke-width="1" />
+  <line x1="432" y1="158" x2="432" y2="296" stroke="${t.border}" stroke-width="1" />
 
-  <text x="40" y="182" font-family="${SANS_STACK}" font-size="13" font-weight="700" fill="${t.primary}">Languages</text>
-  <text x="432" y="182" text-anchor="end" font-family="${SANS_STACK}" font-size="11.5" fill="${t.muted}">${escapeXml(`${formatCount(analysis.typedRepoCount)} typed repos`)}</text>
+  <text x="36" y="172" font-family="${SANS_STACK}" font-size="12.5" font-weight="700" fill="${t.primary}">Languages</text>
+  <text x="410" y="172" text-anchor="end" font-family="${SANS_STACK}" font-size="11" fill="${t.muted}">${escapeXml(`${formatCount(analysis.typedRepoCount)} typed repos`)}</text>
 
   <g clip-path="url(#${barClipId})">
 ${barSegmentsSvg}
   </g>
   ${legendSvg}
 
-  <text x="480" y="182" font-family="${SANS_STACK}" font-size="13" font-weight="700" fill="${t.primary}">Snapshot</text>
-  <text x="800" y="182" text-anchor="end" font-family="${SANS_STACK}" font-size="11.5" fill="${t.muted}">original repos</text>
+  <text x="454" y="172" font-family="${SANS_STACK}" font-size="12.5" font-weight="700" fill="${t.primary}">Snapshot</text>
+  <text x="764" y="172" text-anchor="end" font-family="${SANS_STACK}" font-size="11" fill="${t.muted}">original repos</text>
   ${snapshotSvg}
 </svg>
 `;
@@ -546,10 +461,7 @@ function writeSvgs(analysis, commitCounts, updatedDate) {
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
 
   for (const themeKey of ["light", "dark"]) {
-    const heroPath = path.join(ASSETS_DIR, `hero-${themeKey}.svg`);
     const analysisPath = path.join(ASSETS_DIR, `analysis-${themeKey}.svg`);
-
-    fs.writeFileSync(heroPath, buildHeroSvg(themeKey), "utf8");
     fs.writeFileSync(
       analysisPath,
       buildAnalysisSvg(themeKey, analysis, commitCounts, updatedDate),
@@ -562,7 +474,7 @@ function updateReadme(data) {
   const template = fs.readFileSync(TEMPLATE_PATH, "utf8");
   const output = Mustache.render(template, data);
   fs.writeFileSync(README_PATH, output, "utf8");
-  console.log("README.md and assets/*.svg successfully updated!");
+  console.log("README.md and assets/analysis-*.svg successfully updated!");
 }
 
 async function main() {
@@ -596,21 +508,10 @@ async function main() {
 
   const templateData = {
     githubUsername,
-    updatedDate,
-    totalRepos: formatCount(analysis.totalRepos),
-    originalRepos: formatCount(analysis.originalRepos),
-    forkedRepos: formatCount(analysis.forkedRepos),
-    archivedRepos: formatCount(analysis.archivedRepos),
     totalStars: formatCount(analysis.totalStars),
+    totalRepos: formatCount(analysis.totalRepos),
     totalCommits: formatCount(commitCounts.totalCommits),
     totalCommitsInPastYear: formatCount(commitCounts.totalCommitsInPastYear),
-    activeLast30Days: formatCount(analysis.activeLast30Days),
-    activeLast90Days: formatCount(analysis.activeLast90Days),
-    activeLastYear: formatCount(analysis.activeLastYear),
-    liveProjectsCount: formatCount(analysis.liveProjectsCount),
-    topLanguagesSummary: analysis.topLanguagesSummary,
-    latestRepos: analysis.latestRepos,
-    featuredRepo: analysis.featuredRepo,
   };
 
   updateReadme(templateData);
