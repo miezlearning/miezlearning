@@ -6,6 +6,7 @@ on:
       - main
     paths-ignore:
       - 'README.md'
+      - 'assets/**'
   schedule:
     # Run every 3 hours automatically
     - cron: '0 */3 * * *'
@@ -40,7 +41,7 @@ jobs:
         run: |
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add README.md
+          git add README.md assets/
           if git diff --staged --quiet; then
             echo "README.md is already up to date. No changes to commit."
           else

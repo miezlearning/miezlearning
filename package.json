@@ -1,7 +1,7 @@
 {
-  "name": "anordinaryusername",
+  "name": "miezlearning",
   "version": "1.0.0",
-  "description": "A profile README that kind of looks like a neofetch",
+  "description": "GitHub profile README and live repository analysis for Muhammad Alif (miezlearning)",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -10,14 +10,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AnOrdinaryUsername/AnOrdinaryUsername.git"
+    "url": "git+https://github.com/miezlearning/miezlearning.git"
   },
-  "author": "AnOrdinaryUsername",
+  "author": "Muhammad Alif",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/AnOrdinaryUsername/AnOrdinaryUsername/issues"
+    "url": "https://github.com/miezlearning/miezlearning/issues"
   },
-  "homepage": "https://github.com/AnOrdinaryUsername/AnOrdinaryUsername#readme",
+  "homepage": "https://github.com/miezlearning/miezlearning#readme",
   "dependencies": {
     "@octokit/rest": "^18.5.5",
     "dotenv": "^10.0.0",
