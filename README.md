@@ -18,7 +18,7 @@ Learning: Node.js, Express, PostgreSQL,
           Three.js, C++
 Hobbies: Cooking, Gaming, Football, Basketball
 Commits: 2,515 (1,688 past year)
-Stars: 92 | Repos: 56
+Stars: 93 | Repos: 56
 Discord: miezlipp
 ```
 
